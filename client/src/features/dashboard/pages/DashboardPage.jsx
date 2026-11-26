@@ -122,11 +122,8 @@ export default function DashboardPage() {
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <h3 className="font-bold text-slate-900 text-base">
-              ⚠️ Cảnh Báo Lô Hàng Sắp Hết Hạn (FEFO)
+              Cảnh Báo Lô Hàng Sắp Hết Hạn
             </h3>
-            <span className="text-xs bg-rose-50 text-rose-600 border border-rose-200 px-2 py-0.5 rounded font-semibold">
-              Real-time
-            </span>
           </div>
 
           <div className="grid grid-cols-4 gap-2 mb-4 text-center">
@@ -203,7 +200,7 @@ export default function DashboardPage() {
         {/* KHỐI 2: TOP SẢN PHẨM BÁN CHẠY (TOP SELLING) */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <h3 className="font-bold text-slate-900 text-base mb-4">
-            🔥 Top Sản Phẩm Bán Chạy Nhất
+            Top Sản Phẩm Bán Chạy Nhất
           </h3>
           <div className="space-y-3">
             {topProducts?.length === 0 ? (
@@ -257,7 +254,7 @@ export default function DashboardPage() {
         <div className="p-5 border-b bg-slate-50/50 flex justify-between items-center">
           <div>
             <h3 className="font-bold text-slate-900 text-base">
-              🏆 Bảng Xếp Hạng Doanh Số Nhân Viên (KPI Sales)
+              Bảng Xếp Hạng Doanh Số Nhân Viên
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Xếp hạng theo tổng giá trị các đơn hàng đã tạo thành công.

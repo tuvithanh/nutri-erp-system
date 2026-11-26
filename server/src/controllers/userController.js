@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
+const logAction = require("../utils/auditLogger"); // Đảm bảo đường dẫn khớp với tên file helper của bạn
 
 // [GET] /api/users - Lấy danh sách nhân viên (HR & Admin)
 const getAllUsers = async (req, res) => {
@@ -34,6 +35,8 @@ const updateUser = async (req, res) => {
       delete req.body.isActive;
     }
 
+    const prevStatus = targetUser.isActive;
+
     targetUser.fullName = fullName || targetUser.fullName;
     targetUser.email = email || targetUser.email;
     targetUser.role = role || targetUser.role;
@@ -46,6 +49,24 @@ const updateUser = async (req, res) => {
     }
 
     await targetUser.save();
+
+    let desc = `Cập nhật thông tin nhân viên: ${targetUser.fullName} (${targetUser.email} - Role: ${targetUser.role})`;
+    if (
+      req.user.role === "admin" &&
+      typeof isActive === "boolean" &&
+      prevStatus !== isActive
+    ) {
+      desc = `${isActive ? "Mở khóa" : "Khóa"} tài khoản nhân viên: ${targetUser.fullName} (${targetUser.email})`;
+    }
+
+    await logAction({
+      userId: req.user.id,
+      action: "UPDATE",
+      module: "USERS",
+      description: desc,
+      req,
+    });
+
     res.json({ message: "Cập nhật nhân viên thành công", user: targetUser });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -66,6 +87,15 @@ const deleteUser = async (req, res) => {
     }
 
     await User.findByIdAndDelete(req.params.id);
+
+    await logAction({
+      userId: req.user.id,
+      action: "DELETE",
+      module: "USERS",
+      description: `Xóa tài khoản nhân viên: ${targetUser.fullName} (${targetUser.email})`,
+      req,
+    });
+
     res.json({ message: "Đã xóa tài khoản nhân viên khỏi hệ thống" });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -85,7 +115,22 @@ const resetPassword = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
 
-    await User.findByIdAndUpdate(req.params.id, { password: hashedPassword });
+    const targetUser = await User.findByIdAndUpdate(
+      req.params.id,
+      { password: hashedPassword },
+      { new: true },
+    );
+
+    if (targetUser) {
+      await logAction({
+        userId: req.user.id,
+        action: "UPDATE",
+        module: "USERS",
+        description: `Đặt lại mật khẩu cho nhân viên: ${targetUser.fullName} (${targetUser.email})`,
+        req,
+      });
+    }
+
     res.json({ message: "Đặt lại mật khẩu thành công" });
   } catch (error) {
     res.status(500).json({ message: error.message });

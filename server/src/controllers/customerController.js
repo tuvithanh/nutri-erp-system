@@ -1,4 +1,5 @@
 const Customer = require("../models/Customer");
+const logAction = require("../utils/auditLogger"); // Đảm bảo đường dẫn khớp với tên file helper của bạn
 
 // [GET] /api/customers - Lấy danh sách khách hàng
 const getCustomers = async (req, res) => {
@@ -33,6 +34,14 @@ const createCustomer = async (req, res) => {
       note: note || "",
     });
 
+    await logAction({
+      userId: req.user.id,
+      action: "CREATE",
+      module: "CUSTOMERS",
+      description: `Thêm mới khách hàng ${(newCustomer.type || "b2c").toUpperCase()}: ${newCustomer.name} (${newCustomer.customerCode})`,
+      req,
+    });
+
     res.status(201).json({
       message: "Thêm khách hàng thành công",
       customer: newCustomer,
@@ -60,6 +69,15 @@ const updateCustomer = async (req, res) => {
     customer.note = note !== undefined ? note : customer.note;
 
     await customer.save();
+
+    await logAction({
+      userId: req.user.id,
+      action: "UPDATE",
+      module: "CUSTOMERS",
+      description: `Cập nhật thông tin khách hàng: ${customer.name} (${customer.customerCode})`,
+      req,
+    });
+
     res.json({ message: "Cập nhật khách hàng thành công", customer });
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -69,7 +87,18 @@ const updateCustomer = async (req, res) => {
 // [DELETE] /api/customers/:id - Xóa khách hàng (Chỉ Admin)
 const deleteCustomer = async (req, res) => {
   try {
-    await Customer.findByIdAndDelete(req.params.id);
+    const deletedCustomer = await Customer.findByIdAndDelete(req.params.id);
+
+    if (deletedCustomer) {
+      await logAction({
+        userId: req.user.id,
+        action: "DELETE",
+        module: "CUSTOMERS",
+        description: `Xóa khách hàng: ${deletedCustomer.name} (${deletedCustomer.customerCode})`,
+        req,
+      });
+    }
+
     res.json({ message: "Đã xóa khách hàng khỏi hệ thống" });
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -1,4 +1,5 @@
 const Leave = require("../models/Leave");
+const logAction = require("../utils/auditLogger"); // Đảm bảo đường dẫn khớp với tên file helper của bạn
 
 // [POST] /api/leaves - Tạo đơn xin nghỉ mới (Mọi nhân viên)
 const createLeave = async (req, res) => {
@@ -15,6 +16,17 @@ const createLeave = async (req, res) => {
       reason,
       fromDate,
       toDate,
+    });
+
+    const fromStr = new Date(fromDate).toLocaleDateString("vi-VN");
+    const toStr = new Date(toDate).toLocaleDateString("vi-VN");
+
+    await logAction({
+      userId: req.user.id,
+      action: "CREATE",
+      module: "USERS",
+      description: `Gửi đơn xin nghỉ phép từ ${fromStr} đến ${toStr} (Lý do: ${reason})`,
+      req,
     });
 
     res
@@ -95,6 +107,15 @@ const approveOrRejectLeave = async (req, res) => {
     leave.approvedBy = req.user.id;
     leave.adminComment = adminComment || "";
     await leave.save();
+
+    const actionText = status === "approved" ? "Chấp thuận" : "Từ chối";
+    await logAction({
+      userId: req.user.id,
+      action: "UPDATE",
+      module: "USERS",
+      description: `${actionText} đơn xin nghỉ phép của nhân viên ${leave.user.fullName}`,
+      req,
+    });
 
     res.json({
       message: `Đã ${status === "approved" ? "chấp thuận" : "từ chối"} đơn thành công`,

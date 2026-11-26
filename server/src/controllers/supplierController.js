@@ -1,4 +1,5 @@
 const Supplier = require("../models/Supplier");
+const logAction = require("../utils/auditLogger"); // Đảm bảo đường dẫn khớp với tên file helper của bạn
 
 // 1. Lấy danh sách NCC
 const getSuppliers = async (req, res) => {
@@ -28,6 +29,14 @@ const quickAddSupplier = async (req, res) => {
       address: address ? address.trim() : "",
     });
 
+    await logAction({
+      userId: req.user.id,
+      action: "CREATE",
+      module: "SUPPLIERS",
+      description: `Thêm mới nhà cung cấp: ${newSupplier.name} (${newSupplier.code})`,
+      req,
+    });
+
     res.status(201).json({
       message: "Thêm nhà cung cấp thành công",
       supplier: newSupplier,
@@ -37,7 +46,7 @@ const quickAddSupplier = async (req, res) => {
   }
 };
 
-// 3. Cập nhật thông tin NCC (BỊ THIẾU HOẶC QUÊN EXPORT GÂY RA LỖI)
+// 3. Cập nhật thông tin NCC
 const updateSupplier = async (req, res) => {
   try {
     const { name, phone, address } = req.body;
@@ -53,6 +62,15 @@ const updateSupplier = async (req, res) => {
       address !== undefined ? address.trim() : supplier.address;
 
     await supplier.save();
+
+    await logAction({
+      userId: req.user.id,
+      action: "UPDATE",
+      module: "SUPPLIERS",
+      description: `Cập nhật thông tin nhà cung cấp: ${supplier.name} (${supplier.code})`,
+      req,
+    });
+
     res.json({ message: "Cập nhật nhà cung cấp thành công", supplier });
   } catch (err) {
     res
@@ -64,14 +82,24 @@ const updateSupplier = async (req, res) => {
 // 4. Xóa NCC
 const deleteSupplier = async (req, res) => {
   try {
-    await Supplier.findByIdAndDelete(req.params.id);
+    const deletedSupplier = await Supplier.findByIdAndDelete(req.params.id);
+
+    if (deletedSupplier) {
+      await logAction({
+        userId: req.user.id,
+        action: "DELETE",
+        module: "SUPPLIERS",
+        description: `Xóa nhà cung cấp: ${deletedSupplier.name} (${deletedSupplier.code})`,
+        req,
+      });
+    }
+
     res.json({ message: "Đã xóa nhà cung cấp khỏi hệ thống" });
   } catch (err) {
     res.status(500).json({ message: "Lỗi khi xóa nhà cung cấp" });
   }
 };
 
-// QUAN TRỌNG: Phải export đầy đủ cả 4 hàm này
 module.exports = {
   getSuppliers,
   quickAddSupplier,
